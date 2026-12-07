@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "protoshare"
+dynamic = ["version"]
+description = "Share, version and discuss lab protocols through a shared folder."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = []
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Topic :: Scientific/Engineering",
+]
+
+[project.scripts]
+protoshare = "protoshare.app:main"
+
+[tool.setuptools]
+packages = ["protoshare"]
+
+[tool.setuptools.package-data]
+protoshare = ["static/*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "protoshare.__version__" }

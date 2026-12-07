@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="ps-token" content="{{TOKEN}}">
+  <meta name="ps-version" content="{{VERSION}}">
+  <title>ProtoShare</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/">
+      <img src="favicon.svg" alt="" class="logo">
+      <span>ProtoShare</span>
+      <span id="lib-name" class="lib-name"></span>
+    </a>
+    <div class="top-actions">
+      <span id="user-chip" class="user-chip"></span>
+      <button id="btn-new" class="primary" type="button">+ New protocol</button>
+      <button id="btn-settings" type="button">Settings</button>
+      <button id="btn-quit" type="button" title="Stop ProtoShare on this computer">Quit</button>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <input id="search" type="search" placeholder="Search titles, reagents, tags&hellip;" autocomplete="off">
+      <div class="filters">
+        <select id="filter-category" aria-label="Category"></select>
+        <select id="filter-status" aria-label="Status"></select>
+      </div>
+      <div id="tag-cloud" class="tag-cloud"></div>
+      <div id="list-count" class="muted small"></div>
+      <ul id="protocol-list" class="protocol-list"></ul>
+    </aside>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <div id="toast" class="toast" hidden></div>
+  <script src="markdown.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

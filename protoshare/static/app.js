@@ -301,31 +301,46 @@
 
   // -------------------------------------------------------------- settings
 
+  var PROVIDER = {
+    onedrive: { name: 'OneDrive', cls: 'prov-onedrive', icon: '☁' },
+    googledrive: { name: 'Google Drive', cls: 'prov-google', icon: '▲' },
+    folder: { name: 'Folder', cls: 'prov-folder', icon: '📁' }
+  };
+  function provBadge(storage) {
+    var pv = PROVIDER[(storage && storage.provider) || 'folder'] || PROVIDER.folder;
+    return el('span', { class: 'prov ' + pv.cls, title: storage ? storage.path : '' }, pv.icon + ' ' + (storage ? storage.label : pv.name));
+  }
+
   function renderSettings(firstRun) {
     S.current = null;
     renderSidebar();
     var st = S.app || {};
     var p = page();
     var hasLib = !!st.library;
-    var mode = 'open';
 
     var nameIn = el('input', { type: 'text', value: st.user_name || '', placeholder: 'First and last name', maxlength: '80', required: true });
     var emailIn = el('input', { type: 'email', value: st.user_email || '', placeholder: 'name@umu.se', maxlength: '254', required: true, autocomplete: 'email' });
-    var pathIn = el('input', { type: 'text', value: st.library_path || '', placeholder: 'Paste the path of the shared protocols folder' });
-    var wsIn = el('input', { type: 'text', value: st.workspace_path || '', placeholder: 'Found automatically next to the library folder' });
-    var libNameIn = el('input', { type: 'text', value: 'NadeemLab protocols', maxlength: '100' });
-    var libNameField = el('label', { class: 'field', hidden: true }, el('span', null, 'Library name'), libNameIn);
-    var createHint = el('div', { class: 'notice info', hidden: true },
-      'ProtoShare will also create a second folder next to it, “<folder> - Workspace”, for drafts. ',
-      'You become the library’s reviewer.');
 
-    function setMode(m) { mode = m; libNameField.hidden = m !== 'create'; createHint.hidden = m !== 'create'; }
+    function identity() {
+      if (!nameIn.value.trim()) { nameIn.focus(); toast('Please enter your name first.', true); return null; }
+      if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(emailIn.value.trim())) { emailIn.focus(); toast('Please enter a valid email address first.', true); return null; }
+      return { user_name: nameIn.value, user_email: emailIn.value };
+    }
+    function saveSettings(extra, msg) {
+      var body = identity();
+      if (!body) return;
+      Object.keys(extra || {}).forEach(function (k) { body[k] = extra[k]; });
+      api('POST', '/api/settings', body).then(function () { return loadState(); }).then(function () {
+        toast(msg || 'Settings saved.');
+        return refreshList();
+      }).then(function () { go('#/'); }).catch(fail);
+    }
 
     if (firstRun) {
       p.appendChild(el('div', { class: 'hero' },
         el('img', { src: 'favicon.svg', alt: '', width: '56', height: '56' }),
         el('h1', null, 'Welcome to ProtoShare'),
-        el('p', { class: 'muted' }, 'Write, review and share lab protocols through folders your group already syncs.')));
+        el('p', { class: 'muted' }, 'Write, review and share lab protocols and files – stored on your lab’s OneDrive or Google Drive.')));
     } else {
       p.appendChild(el('h1', null, 'Settings'));
     }
@@ -333,68 +348,158 @@
     if (st.email_error) p.appendChild(el('div', { class: 'notice error' }, st.email_error));
     if (hasLib && st.workspace_error) p.appendChild(el('div', { class: 'notice warn' }, st.workspace_error));
 
-    var recent = (st.recent_libraries || []).filter(function (r) { return r !== st.library_path; });
-
-    var form = el('form', { class: 'card', onsubmit: function (e) {
-      e.preventDefault();
-      if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(emailIn.value.trim())) { emailIn.focus(); return toast('Please enter a valid email address.', true); }
-      var body = { user_name: nameIn.value, user_email: emailIn.value };
-      var pathChanged = pathIn.value.trim() && (pathIn.value.trim() !== st.library_path || !hasLib || mode === 'create');
-      if (pathChanged) {
-        body.library_path = pathIn.value;
-        body.create = mode === 'create';
-        body.library_name = libNameIn.value;
-      } else if (!hasLib) {
-        return toast('Please enter the library folder.', true);
-      } else if (wsIn.value.trim() !== (st.workspace_path || '')) {
-        body.workspace_path = wsIn.value;
-      }
-      api('POST', '/api/settings', body).then(function () { return loadState(); }).then(function () {
-        toast(mode === 'create' ? 'Library created.' : 'Settings saved.');
-        return refreshList();
-      }).then(function () { go('#/'); }).catch(fail);
-    } },
+    // 1. who are you
+    p.appendChild(el('form', { class: 'card', onsubmit: function (e) { e.preventDefault(); saveSettings({}); } },
+      el('h2', { class: 'section' }, firstRun ? '1. About you' : 'About you'),
       el('div', { class: 'edit-grid two' },
         el('label', { class: 'field' }, el('span', null, 'Your name'), nameIn),
         el('label', { class: 'field' }, el('span', null, 'Your email address'), emailIn)),
-      el('div', { class: 'hint', style: 'margin:-8px 0 14px' }, 'Your email identifies you in the lab: it is recorded on everything you write, upload or approve. Use your university address, and the same one on every computer.'),
-      el('h2', { class: 'section' }, 'Protocol library'),
-      el('p', { class: 'small muted' }, 'The library is the shared folder of finalized protocols (on OneDrive/SharePoint, Dropbox, Box or a network drive). The PI creates it once; everyone else opens the same folder.'),
-      el('div', { class: 'radio-row' },
-        el('label', null, el('input', { type: 'radio', name: 'mode', checked: true, onchange: function () { setMode('open'); } }), 'Open an existing library'),
-        el('label', null, el('input', { type: 'radio', name: 'mode', onchange: function () { setMode('create'); } }), 'Create a new library in this folder')),
-      el('label', { class: 'field' }, el('span', null, 'Library folder'), pathIn),
-      recent.length ? el('div', { class: 'hint', style: 'margin:-8px 0 12px' }, 'Recent: ',
-        recent.map(function (r) {
-          return el('button', { type: 'button', class: 'link', onclick: function () { pathIn.value = r; } }, r);
-        })) : null,
-      libNameField,
-      createHint,
-      hasLib ? el('details', { class: 'help' },
-        el('summary', null, 'Workspace folder (for drafts)'),
-        el('label', { class: 'field', style: 'margin-top:8px' }, wsIn,
-          el('div', { class: 'hint' }, 'Normally found automatically. Only fill this in if the Workspace folder is not next to the library folder on your computer.'))) : null,
-      el('details', { class: 'help' },
-        el('summary', null, 'How do I copy a folder path?'),
-        el('ul', null,
-          el('li', null, el('b', null, 'Windows: '), 'in File Explorer, select the folder, then press Ctrl+Shift+C (or right-click → “Copy as path”) and paste it above.'),
-          el('li', null, el('b', null, 'Mac: '), 'in Finder, select the folder, then press ⌥ Option+⌘ Cmd+C (or right-click, hold Option → “Copy … as Pathname”) and paste it above.'),
-          el('li', null, 'For OneDrive/SharePoint, first use “Add shortcut to My files” (or “Sync”) for both shared folders so they exist on your computer.'))),
-      el('div', { style: 'display:flex;gap:10px' },
-        el('button', { type: 'submit', class: 'primary' }, firstRun ? 'Get started' : 'Save settings'),
-        !firstRun ? el('button', { type: 'button', onclick: function () { go('#/'); } }, 'Cancel') : null));
-    p.appendChild(form);
+      el('div', { class: 'hint', style: 'margin:-8px 0 12px' }, 'Your email identifies you in the lab: it is recorded on everything you write, upload or approve. Use your university address, and the same one on every computer.'),
+      hasLib ? el('button', { type: 'submit', class: 'primary' }, 'Save') : null));
+
+    // 2. storage
+    var card = el('div', { class: 'card' }, el('h2', { class: 'section' }, firstRun ? '2. Connect the lab’s storage' : 'Storage'));
+    p.appendChild(card);
+    if (hasLib) {
+      card.appendChild(el('div', { class: 'current-lib' },
+        el('div', null, el('b', null, st.library.name), ' ', provBadge(st.storage)),
+        el('div', { class: 'small muted' }, 'Library: ', el('code', null, st.library.path)),
+        st.workspace ? el('div', { class: 'small muted' }, 'Workspace (drafts and shared files): ', el('code', null, st.workspace.path)) : null));
+      card.appendChild(el('p', { class: 'small muted' }, 'To switch to another library, pick it below.'));
+    } else {
+      card.appendChild(el('p', { class: 'small' }, 'ProtoShare keeps all protocols and files in a folder on OneDrive or Google Drive, shared with the lab. ',
+        el('b', null, 'Joining a lab? '), 'Open the library the PI shared with you. ',
+        el('b', null, 'Setting up for the first time (PI)? '), 'Choose a drive, make a folder and create the library there.'));
+    }
+
+    // libraries found on this computer
+    var foundBox = el('div', { class: 'found' }, el('p', { class: 'small muted' }, 'Looking for ProtoShare libraries on your drives…'));
+    card.appendChild(el('h3', { class: 'sub' }, 'Libraries on this computer'));
+    card.appendChild(foundBox);
+    api('GET', '/api/find-libraries').then(function (r) {
+      clear(foundBox);
+      var libs = r.libraries.filter(function (l) { return !hasLib || l.path !== st.library.path; });
+      if (!libs.length) {
+        foundBox.appendChild(el('p', { class: 'small muted' }, hasLib ? 'No other libraries found.' :
+          'None found yet. If the PI has shared the library with you, accept the invitation and add the shared folders to your drive (OneDrive: “Add shortcut to My files”; Google Drive: “Add shortcut to Drive”). It can take a minute to appear, then reopen this page – or browse to it below.'));
+        return;
+      }
+      libs.forEach(function (l) {
+        foundBox.appendChild(el('div', { class: 'found-row' },
+          el('div', null, el('b', null, l.name), ' ', provBadge(l.storage), el('div', { class: 'small muted' }, l.path)),
+          el('button', { class: 'primary', onclick: function () { saveSettings({ library_path: l.path }, 'Connected to ' + l.name + '.'); } }, 'Open this library')));
+      });
+    }).catch(function () { clear(foundBox); });
+
+    // drive picker + folder browser
+    var browser = el('div', { class: 'browser', hidden: true });
+    var driveRow = el('div', { class: 'drive-row' }, el('span', { class: 'small muted' }, 'Detecting OneDrive and Google Drive…'));
+    card.appendChild(el('h3', { class: 'sub' }, hasLib ? 'Browse your drives' : 'Choose a drive'));
+    card.appendChild(driveRow);
+    card.appendChild(browser);
+    api('GET', '/api/drives').then(function (r) {
+      clear(driveRow);
+      r.drives.forEach(function (d) {
+        var pv = PROVIDER[d.provider] || PROVIDER.folder;
+        driveRow.appendChild(el('button', { type: 'button', class: 'drive ' + pv.cls, title: d.path, onclick: function () { openFolder(d.path, d.path); } },
+          el('span', { class: 'drive-icon' }, pv.icon), el('span', null, d.label)));
+      });
+      driveRow.appendChild(el('button', { type: 'button', class: 'drive prov-folder', onclick: function () { openFolder(r.home, ''); } },
+        el('span', { class: 'drive-icon' }, PROVIDER.folder.icon), el('span', null, 'Other folder…')));
+      if (!r.drives.length) {
+        driveRow.appendChild(el('p', { class: 'small muted', style: 'width:100%' },
+          'No OneDrive or Google Drive found on this computer. Install ',
+          el('a', { href: 'https://www.microsoft.com/microsoft-365/onedrive/download', target: '_blank', rel: 'noopener noreferrer' }, 'OneDrive'), ' or ',
+          el('a', { href: 'https://www.google.com/drive/download/', target: '_blank', rel: 'noopener noreferrer' }, 'Google Drive for desktop'),
+          ' and sign in, then reopen this page. You can also use a lab network drive via “Other folder”.'));
+      }
+    }).catch(fail);
+
+    var libNameIn = el('input', { type: 'text', value: 'NadeemLab Protocols', maxlength: '100' });
+
+    function openFolder(path, driveRoot) {
+      api('GET', '/api/browse?path=' + encodeURIComponent(path)).then(function (r) { drawBrowser(r, driveRoot); }).catch(fail);
+    }
+
+    function drawBrowser(r, driveRoot) {
+      browser.hidden = false;
+      clear(browser);
+      var crumbs = el('div', { class: 'crumbs' });
+      if (r.parent && (!driveRoot || r.path.length > driveRoot.length)) {
+        crumbs.appendChild(el('button', { type: 'button', class: 'link', onclick: function () { openFolder(r.parent, driveRoot); } }, '← Up'));
+      }
+      crumbs.appendChild(el('code', null, r.path));
+      browser.appendChild(crumbs);
+
+      if (r.kind === 'library') {
+        browser.appendChild(el('div', { class: 'notice info' }, 'This folder is a ProtoShare library. ',
+          el('button', { class: 'primary', onclick: function () { saveSettings({ library_path: r.path }, 'Connected.'); } }, 'Open this library')));
+      } else if (r.kind === 'workspace') {
+        browser.appendChild(el('div', { class: 'notice warn' }, 'This is a Workspace folder. Open the library folder next to it instead (the one without “- Workspace”).'));
+      }
+
+      var ul = el('ul', { class: 'folder-list' });
+      if (!r.folders.length) ul.appendChild(el('li', { class: 'muted small' }, 'No folders here.'));
+      r.folders.forEach(function (f) {
+        ul.appendChild(el('li', null,
+          el('button', { type: 'button', class: 'folder', onclick: function () { openFolder(f.path, driveRoot); } },
+            '📁 ' + f.name),
+          f.kind === 'library' ? [el('span', { class: 'badge cat' }, 'ProtoShare library'),
+            el('button', { type: 'button', class: 'primary small-btn', onclick: function () { saveSettings({ library_path: f.path }, 'Connected.'); } }, 'Open')] : null,
+          f.kind === 'workspace' ? el('span', { class: 'badge' }, 'Workspace') : null));
+      });
+      browser.appendChild(ul);
+
+      var newName = el('input', { type: 'text', placeholder: 'New folder name', maxlength: '100' });
+      browser.appendChild(el('form', { class: 'browser-actions', onsubmit: function (e) {
+        e.preventDefault();
+        if (!newName.value.trim()) return newName.focus();
+        api('POST', '/api/mkdir', { path: r.path, name: newName.value.trim() }).then(function (nr) { drawBrowser(nr, driveRoot); }).catch(fail);
+      } }, newName, el('button', { type: 'submit' }, 'New folder')));
+
+      if (r.kind !== 'library' && r.kind !== 'workspace') {
+        browser.appendChild(el('div', { class: 'create-box' },
+          el('div', null, el('b', null, 'Create a new library here'), el('div', { class: 'small muted' },
+            'For the PI, once. ProtoShare creates two folders here: the library, and a matching “… - Workspace” folder for drafts and shared files. You become the reviewer.')),
+          el('label', { class: 'field' }, el('span', null, 'Library name'), libNameIn),
+          el('button', { type: 'button', class: 'primary', onclick: function () {
+            var name = libNameIn.value.trim();
+            if (!name) return libNameIn.focus();
+            if (!identity()) return;
+            if (!confirmAsk('Create the folders\n“' + name + '” and “' + name + ' - Workspace”\nin ' + r.path + '?')) return;
+            api('POST', '/api/mkdir', { path: r.path, name: name }).then(function (nr) {
+              return saveSettings({ library_path: nr.path, create: true, library_name: name }, 'Library created. Next: share the two folders with the lab (see Settings).');
+            }).catch(fail);
+          } }, 'Create library here')));
+      }
+      browser.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // manual path (fallback) and workspace override
+    var pathIn = el('input', { type: 'text', value: '', placeholder: 'Paste a library folder path' });
+    var wsIn = el('input', { type: 'text', value: st.workspace_path || '', placeholder: 'Found automatically next to the library folder' });
+    card.appendChild(el('details', { class: 'help' },
+      el('summary', null, 'Enter a folder path instead'),
+      el('form', { style: 'display:flex;gap:8px;margin-top:8px', onsubmit: function (e) {
+        e.preventDefault();
+        if (pathIn.value.trim()) saveSettings({ library_path: pathIn.value }, 'Connected.');
+      } }, pathIn, el('button', { type: 'submit' }, 'Open'))));
+    if (hasLib) {
+      card.appendChild(el('details', { class: 'help' },
+        el('summary', null, 'Workspace folder (advanced)'),
+        el('form', { style: 'margin-top:8px', onsubmit: function (e) {
+          e.preventDefault();
+          saveSettings({ workspace_path: wsIn.value }, 'Workspace folder saved.');
+        } }, el('div', { style: 'display:flex;gap:8px' }, wsIn, el('button', { type: 'submit' }, 'Save')),
+          el('div', { class: 'hint' }, 'Only needed if the Workspace folder is not right next to the library folder on your computer.'))));
+    }
 
     if (hasLib && reviewer()) {
       p.appendChild(reviewersCard());
       p.appendChild(sharingCard());
     }
-    if (hasLib) {
-      p.appendChild(el('p', { class: 'small muted' }, 'Library: ', el('code', null, st.library.path),
-        st.workspace ? [' · Workspace: ', el('code', null, st.workspace.path)] : null,
-        ' · ProtoShare ' + st.version));
-    }
-    nameIn.focus();
+    if (hasLib) p.appendChild(el('p', { class: 'small muted' }, 'ProtoShare ' + st.version));
+    if (!st.user_name) nameIn.focus();
   }
 
   function reviewersCard() {
@@ -435,17 +540,28 @@
 
   function sharingCard() {
     var lib = S.app.library, ws = S.app.workspace;
+    var prov = (S.app.storage && S.app.storage.provider) || 'folder';
+    var libName = lib.path.split(/[\\/]/).pop(), wsName = ws ? ws.path.split(/[\\/]/).pop() : libName + ' - Workspace';
+    var steps = {
+      onedrive: [
+        ['Library “' + libName + '”', 'In OneDrive (web or File Explorer/Finder), right-click the folder → Share → add the students’ emails → set ', el('b', null, 'Can view'), '. Add other reviewers with ', el('b', null, 'Can edit'), '.'],
+        ['Workspace “' + wsName + '”', 'Share it with everyone in the lab with ', el('b', null, 'Can edit'), '.'],
+        ['Each member', 'opens the invitation and clicks ', el('b', null, 'Add shortcut to My files'), ' for both folders, so they sync to their computer side by side. Then they open ProtoShare and click the library under “Libraries on this computer”.']],
+      googledrive: [
+        ['Library “' + libName + '”', 'In Google Drive, right-click the folder → Share → add the students’ emails as ', el('b', null, 'Viewer'), '. Add other reviewers as ', el('b', null, 'Editor'), '.'],
+        ['Workspace “' + wsName + '”', 'Share it with everyone in the lab as ', el('b', null, 'Editor'), '.'],
+        ['Each member', 'opens “Shared with me”, right-clicks each folder → ', el('b', null, 'Organize → Add shortcut'), ' → put both shortcuts in the same place in My Drive. Google Drive for desktop syncs them; then they open ProtoShare and click the library under “Libraries on this computer”.']],
+      folder: [
+        ['Library “' + libName + '”', 'Give students read-only access and reviewers write access.'],
+        ['Workspace “' + wsName + '”', 'Give everyone write access.'],
+        ['Each member', 'makes both folders available on their computer, opens ProtoShare and picks the library folder.']]
+    }[prov] || [];
     return el('div', { class: 'card' },
-      el('h2', { class: 'section' }, 'Sharing with the lab'),
-      el('p', { class: 'small' }, 'Share these two folders in OneDrive/SharePoint, Dropbox or Box:'),
-      el('table', { class: 'hist' },
-        el('thead', null, el('tr', null, el('th', null, 'Folder'), el('th', null, 'Students and members'), el('th', null, 'Reviewers'))),
-        el('tbody', null,
-          el('tr', null, el('td', null, el('b', null, 'Library'), el('br'), el('code', { class: 'small' }, lib.path)),
-            el('td', null, el('b', null, 'Can view')), el('td', null, 'Can edit')),
-          el('tr', null, el('td', null, el('b', null, 'Workspace'), el('br'), el('code', { class: 'small' }, ws ? ws.path : '(not found)')),
-            el('td', null, el('b', null, 'Can edit')), el('td', null, 'Can edit')))),
-      el('p', { class: 'small muted' }, 'Because the library is view-only for students, only reviewers can change finalized protocols – the sync service enforces it. Each person then adds both folders to their computer (OneDrive: “Add shortcut to My files”), opens ProtoShare and pastes the library folder’s path.'));
+      el('h2', { class: 'section' }, 'Sharing with the lab ', provBadge(S.app.storage)),
+      el('ol', { class: 'share-steps' }, steps.map(function (st) { return el('li', null, el('b', null, st[0] + ': '), st.slice(1)); })),
+      el('p', { class: 'small muted' }, 'Because students can only view the library folder, only reviewers can change finalized protocols and locked files – ',
+        prov === 'googledrive' ? 'Google Drive enforces' : prov === 'onedrive' ? 'OneDrive enforces' : 'the folder permissions enforce', ' this. Everything students write or upload goes into the Workspace folder on the same drive.'),
+      prov === 'googledrive' ? el('p', { class: 'small muted' }, 'Tip: use folders in My Drive rather than a Google shared drive – a shared drive gives every member the same access to all its folders, so students could change finalized protocols.') : null);
   }
 
   // ------------------------------------------------------------------ home
@@ -456,7 +572,7 @@
     var published = S.list.filter(function (x) { return x.kind === 'published'; });
     var drafts = S.list.filter(function (x) { return x.kind === 'draft'; });
     var queue = drafts.filter(function (x) { return x.stage === 'submitted'; });
-    p.appendChild(el('h1', null, lib.name));
+    p.appendChild(el('h1', null, lib.name, ' ', provBadge(S.app.storage)));
     setupNotices(p);
 
     if (reviewer()) {
@@ -1115,7 +1231,8 @@
     p.appendChild(el('h1', null, 'Shared files'));
     p.appendChild(el('p', { class: 'muted' }, 'Images, PDFs, spreadsheets and any other files the lab shares. Images, PDFs and text open in the browser; other files (Excel, Word, instrument data…) download and open in their usual program. ',
       reviewer() ? 'As a reviewer you see every file and can lock a file so nobody else can edit or delete it.'
-        : 'You can change or delete files you uploaded unless a reviewer has locked them.'));
+        : 'You can change or delete files you uploaded unless a reviewer has locked them.',
+      ' Files are saved in the lab’s Workspace folder on ', provBadge(S.app.storage), '.'));
     if (!hasWorkspace()) p.appendChild(el('div', { class: 'notice warn' }, S.app.workspace_error || 'The Workspace folder is not set up, so files cannot be uploaded.'));
 
     // upload

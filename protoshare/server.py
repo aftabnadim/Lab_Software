@@ -15,10 +15,11 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
-from . import __version__
+from . import __version__, drives
 from .config import clean_path, load_config, save_config
 from .storage import (NEW_PROTOCOL_TEMPLATE, Conflict, Forbidden, Library, LibraryError,
-                      NotFound, SharedFiles, Workspace, publish_draft, EMAIL_RE)
+                      NotFound, SharedFiles, Workspace, publish_draft, safe_filename,
+                      EMAIL_RE)
 
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 MAX_JSON_BYTES = 10 * 1024 * 1024
@@ -300,6 +301,7 @@ def get_state(h):
         "workspace_path": s.workspace.root if s.workspace else s.config.get("workspace_path", ""),
         "recent_libraries": s.config.get("recent_libraries", []),
         "library": info,
+        "storage": storage_of(s.library.root) if s.library else None,
         "library_error": s.library_error,
         "workspace": s.workspace.info() if s.workspace else None,
         "workspace_error": s.workspace_error,
@@ -361,6 +363,71 @@ def post_settings(h):
         save_config(s.config)
         s.open_library()
     get_state(h)
+
+
+# ---- connecting storage (OneDrive / Google Drive / any folder) -----------------
+
+def storage_of(path):
+    """Which cloud drive a folder is on, e.g. {'provider': 'onedrive', ...}."""
+    if not path:
+        return None
+    norm = os.path.normcase(os.path.abspath(path))
+    best = None
+    for d in drives.find_drives():
+        root = os.path.normcase(d["path"])
+        if norm == root or norm.startswith(root.rstrip("\\/") + os.sep):
+            if not best or len(root) > len(os.path.normcase(best["path"])):
+                best = d
+    return best or {"provider": drives.OTHER, "label": "Folder on this computer or network",
+                    "path": os.path.dirname(path)}
+
+
+@route("GET", r"/api/drives")
+def list_drives(h):
+    h._json({"drives": drives.find_drives(), "home": os.path.expanduser("~")})
+
+
+@route("GET", r"/api/browse")
+def browse(h):
+    path = clean_path((h.query.get("path") or [""])[0]) or os.path.expanduser("~")
+    try:
+        h._json(drives.list_folders(path))
+    except OSError:
+        raise LibraryError("Cannot open this folder: %s" % path)
+
+
+@route("GET", r"/api/find-libraries")
+def find_libraries(h):
+    roots = [d["path"] for d in drives.find_drives()]
+    found = drives.find_libraries(roots)
+    for p in h.state.config.get("recent_libraries", []):
+        if Library.is_library(p) and p not in found:
+            found.append(p)
+    out = []
+    for p in found:
+        try:
+            info = Library(p).info()
+        except (LibraryError, OSError):
+            continue
+        out.append({"path": p, "name": info["name"], "storage": storage_of(p)})
+    h._json({"libraries": out})
+
+
+@route("POST", r"/api/mkdir")
+def make_folder(h):
+    data = h.json_body()
+    parent = clean_path(data.get("path"))
+    if not parent or not os.path.isdir(parent):
+        raise LibraryError("The folder does not exist.")
+    name = safe_filename(data.get("name") or "")
+    full = os.path.join(parent, name)
+    if os.path.exists(full):
+        raise LibraryError("A folder called “%s” already exists here." % name)
+    try:
+        os.makedirs(full)
+    except OSError as e:
+        raise LibraryError("Cannot create the folder: %s" % e)
+    h._json(drives.list_folders(full))
 
 
 @route("POST", r"/api/setup-review")

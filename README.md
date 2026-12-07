@@ -2,9 +2,9 @@
 
 ProtoShare lets everyone in the group write lab protocols, have them reviewed
 and finalized by the PI, and share files with each other. It runs on
-**Windows and macOS** (and Linux), needs **no server**, and keeps everything
-in folders the lab already shares on OneDrive/SharePoint, Dropbox, Box or a
-network drive.
+**Windows and macOS** (and Linux), needs **no server**, and stores everything on
+the lab's **OneDrive** or **Google Drive** (Dropbox, Box or a network drive
+work too).
 
 ![A reviewer looking at a draft submitted for review](docs/screenshot.jpg)
 
@@ -99,35 +99,65 @@ Markdown, JSON and your original files, so nothing is locked inside the app.
 
 ## Setup
 
+ProtoShare connects to **OneDrive** or **Google Drive** through their desktop
+apps, which keep a synced copy of your drive on your computer. Everything
+ProtoShare saves (protocols, drafts, uploaded images, PDFs and Excel files)
+lands in that folder and is uploaded to the drive automatically. You never
+type a password into ProtoShare.
+
+Install the desktop app first (most universities already have it):
+- **OneDrive:** built into Windows. On a Mac, install *OneDrive* from the App
+  Store and sign in with your university account.
+- **Google Drive:** install
+  [Google Drive for desktop](https://www.google.com/drive/download/) and sign in.
+
 ### For the PI (once)
 
-1. In OneDrive/SharePoint (or Dropbox/Box), create a folder, e.g.
-   `NadeemLab Protocols`.
-2. Start ProtoShare, enter your **name and email**, choose **"Create a new
-   library in this folder"** and paste the folder's path. ProtoShare creates a
-   second folder next to it, `NadeemLab Protocols - Workspace`, and makes you
+1. Start ProtoShare and enter your **name and email**.
+2. Under **Connect the lab's storage**, click your drive (e.g.
+   *OneDrive – Umeå universitet* or *Google Drive – My Drive*). ProtoShare
+   finds it by itself.
+3. Browse to where the lab's folders should go (use **New folder** if you
+   like), type a library name such as `NadeemLab Protocols` and click
+   **Create library here**. ProtoShare creates two folders,
+   `NadeemLab Protocols` and `NadeemLab Protocols - Workspace`, and makes you
    the reviewer.
-3. Share the two folders:
-   - `NadeemLab Protocols`: students and members **Can view**, other
-     reviewers **Can edit**.
-   - `NadeemLab Protocols - Workspace`: everyone **Can edit**.
-4. Optional, in **Settings → Reviewers and access**:
+4. Share the two folders. **Settings → Sharing with the lab** shows the exact
+   steps for your drive:
+
+   | Folder | OneDrive | Google Drive |
+   |---|---|---|
+   | `NadeemLab Protocols` (library) | students **Can view**, other reviewers **Can edit** | students **Viewer**, other reviewers **Editor** |
+   | `NadeemLab Protocols - Workspace` | everyone **Can edit** | everyone **Editor** |
+
+5. Optional, in **Settings → Reviewers and access**:
    - add other reviewers by email (e.g. a postdoc);
    - set **allowed email domains** (e.g. `umu.se`) so only university
      addresses can use the library.
 
+> **Google Drive:** create the folders in **My Drive** and share them, as
+> above. Don't use a Google *shared drive*: there, every member has the same
+> access to all folders, so students could change finalized protocols.
+
 ### For students and members
 
-1. Accept both shares and add **both folders** to your computer. In
-   OneDrive/SharePoint use *Add shortcut to My files* (or *Sync*). Keep the
-   two folders side by side.
-2. Start ProtoShare and enter your **name** and **university email address**.
-3. Keep **"Open an existing library"**, paste the path of the
-   `NadeemLab Protocols` folder (not the Workspace) and click *Get started*.
+1. Open the share invitations for **both folders** and add them to your drive:
+   - OneDrive: **Add shortcut to My files**.
+   - Google Drive: right-click the folder in *Shared with me* →
+     **Organize → Add shortcut** → *My Drive*.
 
-To copy a folder path: on **Windows**, select the folder in File Explorer and
-press `Ctrl+Shift+C`. On a **Mac**, select it in Finder and press
-`⌥ Option + ⌘ Cmd + C`.
+   Put both shortcuts in the same place so the folders sit side by side.
+2. Start ProtoShare and enter your **name** and **university email address**.
+3. Your lab's library appears under **Libraries on this computer**. Click
+   **Open this library**. (If it isn't listed, click your drive and browse
+   to the `NadeemLab Protocols` folder, then **Open**.)
+
+Now anything you write or share in ProtoShare (drafts, images, PDFs, Excel
+sheets…) is saved to the lab's Workspace folder on the drive and synced to
+everyone.
+
+Without the desktop apps you can still type a folder path under **Enter a
+folder path instead** (e.g. a Dropbox or network-drive folder).
 
 ## Everyday use
 
@@ -178,8 +208,18 @@ The second person to open the item gets a warning. If both save, the second
 person sees a comparison and chooses whether to keep their version. The
 other version stays in History.
 
+**Can ProtoShare sign in to OneDrive or Google Drive directly?**
+No. It uses the drive's desktop app, which already handles sign-in, offline
+work and syncing. This keeps your password out of ProtoShare and needs no
+setup by the university's IT department.
+
+**Where are my files on the drive?**
+Protocols are in the library folder, and drafts, discussions and shared files
+are in the Workspace folder, as ordinary files you can also open in OneDrive
+or Google Drive on the web.
+
 **What if I'm offline?**
-Keep working. Your sync service uploads the changes when you're back online.
+Keep working. The drive app uploads the changes when you're back online.
 If it creates a "conflicted copy" file, ProtoShare points it out.
 
 **Where are my settings stored?**
@@ -204,6 +244,8 @@ python -m unittest discover -s tests -v
   (`publish_draft`), shared files with locking, and the people list.
 - `protoshare/server.py`: the local HTTP/JSON API with role checks. It uses
   only the standard library.
+- `protoshare/drives.py`: finds OneDrive and Google Drive folders on Windows
+  and macOS, and looks for libraries on them.
 - `protoshare/static/`: the browser interface (plain JavaScript, no build
   step).
 - `.github/workflows/build.yml`: runs the tests on Windows, macOS and Linux.

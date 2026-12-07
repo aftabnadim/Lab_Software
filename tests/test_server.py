@@ -225,6 +225,23 @@ class ServerTest(unittest.TestCase):
         cfg = load_config()
         self.assertEqual((cfg["user_name"], cfg["user_email"]), ("A", "a@umu.se"))
 
+    def test_connect_storage_endpoints(self):
+        pi = self.pi
+        base = os.path.join(self.tmp, "drive")
+        os.makedirs(base, exist_ok=True)
+        status, r, _ = pi("POST", "/api/mkdir", {"path": base, "name": "Lab Protocols"})
+        self.assertEqual(status, 200, r)
+        self.assertEqual(r["kind"], "")
+        self.assertEqual(pi("POST", "/api/mkdir", {"path": base, "name": "Lab Protocols"})[0], 400)
+        self.assertEqual(pi("POST", "/api/mkdir", {"path": base, "name": "CON"})[0], 400)
+        status, r, _ = pi("GET", "/api/browse?path=" + urllib.request.quote(base))
+        self.assertEqual([f["name"] for f in r["folders"]], ["Lab Protocols"])
+        self.assertEqual(pi("GET", "/api/browse?path=" + urllib.request.quote(base + "/nope"))[0], 400)
+        status, r, _ = pi("GET", "/api/drives")
+        self.assertIn("drives", r)
+        status, r, _ = pi("GET", "/api/find-libraries")
+        self.assertIn("libraries", r)
+
     def test_token_and_host_checks(self):
         self.assertEqual(self.pi("POST", "/api/drafts", {"title": "x"}, token=False)[0], 403)
         self.assertEqual(self.pi("GET", "/api/state",

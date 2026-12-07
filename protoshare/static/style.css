@@ -232,3 +232,33 @@ button.publish { background: #1e6b35; border-color: #1e6b35; }
 .file-actions button { padding: 3px 10px; font-size: 13px; }
 .badge.locked { background: #fff3cd; color: #7a5b00; }
 button.lock-btn.on { background: #fff3cd; border-color: #e9cf7a; }
+
+/* storage connection */
+h3.sub { font-size: 14px; margin: 18px 0 8px; color: #364152; }
+.prov { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 999px; font-weight: 500; vertical-align: 1px; }
+.prov-onedrive { background: #e5f1fb; color: #0b5cad; }
+.prov-google { background: #e8f5e9; color: #1b6e2a; }
+.prov-folder { background: #eef1f4; color: #364152; }
+.drive-row { display: flex; flex-wrap: wrap; gap: 8px; }
+button.drive { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 8px; font-weight: 600; }
+button.drive.prov-onedrive { border-color: #b7d7f2; }
+button.drive.prov-google { border-color: #b9dfbe; }
+.drive-icon { font-size: 18px; }
+.browser { margin-top: 14px; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; background: #fbfcfd; }
+.crumbs { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; overflow-wrap: anywhere; }
+.folder-list { list-style: none; margin: 0 0 10px; padding: 0; max-height: 280px; overflow-y: auto; border-top: 1px solid #eef0f3; }
+.folder-list li { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #eef0f3; padding: 2px 0; }
+button.folder { border: none; background: none; text-align: left; flex: 1; padding: 6px 4px; }
+button.folder:hover { background: var(--accent-soft); }
+button.small-btn { padding: 2px 10px; font-size: 13px; }
+.browser-actions { display: flex; gap: 8px; margin-bottom: 12px; }
+.browser-actions input { max-width: 320px; }
+.create-box { border-top: 1px dashed var(--border); padding-top: 12px; display: grid; gap: 8px; }
+.create-box .field { margin: 0; max-width: 420px; }
+.create-box button { justify-self: start; }
+.found-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #b9e0db; background: var(--accent-soft); border-radius: 8px; margin-bottom: 8px; }
+.found-row > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.found-row > button { flex-shrink: 0; }
+.current-lib { overflow-wrap: anywhere; }
+.current-lib { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; }
+.share-steps li { margin-bottom: 6px; }

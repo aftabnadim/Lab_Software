@@ -6,6 +6,7 @@ import os
 import socket
 import sys
 import threading
+import time
 import urllib.request
 import webbrowser
 
@@ -21,17 +22,41 @@ def _instance_file():
 
 
 def _running_instance():
-    """If ProtoShare is already running on this computer, return its URL."""
+    """If ProtoShare is already running on this computer, return
+    (url, version, pid); otherwise None."""
     try:
         with open(_instance_file(), "r", encoding="utf-8") as f:
-            port = int(json.load(f)["port"])
-        url = "http://127.0.0.1:%d/" % port
+            info = json.load(f)
+        url = "http://127.0.0.1:%d/" % int(info["port"])
         with urllib.request.urlopen(url + "api/ping", timeout=1.5) as r:
-            if json.load(r).get("app") == "ProtoShare":
-                return url
+            ping = json.load(r)
+        if ping.get("app") == "ProtoShare":
+            return url, str(ping.get("version", "")), info.get("pid")
     except Exception:
         pass
     return None
+
+
+def _stop_process(pid):
+    """Stop an older ProtoShare that is still running (e.g. after an update)."""
+    try:
+        pid = int(pid)
+        if pid <= 0 or pid == os.getpid():
+            return False
+        if sys.platform.startswith("win"):
+            import ctypes
+            handle = ctypes.windll.kernel32.OpenProcess(0x0001, False, pid)  # PROCESS_TERMINATE
+            if not handle:
+                return False
+            try:
+                return bool(ctypes.windll.kernel32.TerminateProcess(handle, 0))
+            finally:
+                ctypes.windll.kernel32.CloseHandle(handle)
+        import signal
+        os.kill(pid, signal.SIGTERM)
+        return True
+    except Exception:
+        return False
 
 
 def _free_port(preferred):
@@ -67,10 +92,17 @@ def main(argv=None):
 
     existing = _running_instance()
     if existing and not args.library:
-        _say("ProtoShare is already running: %s" % existing)
-        if not args.no_browser:
-            webbrowser.open(existing)
-        return
+        url, version, pid = existing
+        if version == __version__:
+            _say("ProtoShare is already running: %s" % url)
+            if not args.no_browser:
+                webbrowser.open(url)
+            return
+        # A different (usually older) version is still running in the
+        # background: stop it so this version's new features are used.
+        _say("Stopping ProtoShare %s that is still running..." % (version or "(old)"))
+        if _stop_process(pid):
+            time.sleep(1.0)
 
     state = AppState(library_override=args.library)
     port = _free_port(args.port)

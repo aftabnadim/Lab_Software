@@ -283,6 +283,16 @@
   }
 
   function setupNotices(p) {
+    if (S.app.storage && S.app.storage.provider === 'folder') {
+      p.appendChild(el('div', { class: 'notice info' },
+        el('b', null, 'This library is not on OneDrive or Google Drive. '),
+        'Unless this folder is shared in another way (Dropbox, a network drive…), only this computer can see it. ',
+        'To use OneDrive or Google Drive, go to ', el('a', { href: '#/settings' }, 'Settings → Storage'),
+        ' and pick your drive. There you can create a new library on the drive or open one that is already there. ',
+        'To keep these protocols, quit ProtoShare and move this folder',
+        S.app.workspace ? ' and its Workspace folder' : '',
+        ' into your OneDrive or Google Drive folder, then open it again in Settings.'));
+    }
     if (S.app.workspace_error) {
       p.appendChild(el('div', { class: 'notice warn' }, S.app.workspace_error, ' ',
         el('a', { href: '#/settings' }, 'Open Settings')));
@@ -394,7 +404,7 @@
     // drive picker + folder browser
     var browser = el('div', { class: 'browser', hidden: true });
     var driveRow = el('div', { class: 'drive-row' }, el('span', { class: 'small muted' }, 'Detecting OneDrive and Google Drive…'));
-    card.appendChild(el('h3', { class: 'sub' }, hasLib ? 'Browse your drives' : 'Choose a drive'));
+    card.appendChild(el('h3', { class: 'sub' }, 'Connect to OneDrive or Google Drive'));
     card.appendChild(driveRow);
     card.appendChild(browser);
     api('GET', '/api/drives').then(function (r) {

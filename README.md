@@ -208,6 +208,16 @@ The second person to open the item gets a warning. If both save, the second
 person sees a comparison and chooses whether to keep their version. The
 other version stays in History.
 
+**I don't see the OneDrive / Google Drive option.**
+- Make sure the drive's desktop app is installed and signed in: on Windows,
+  the OneDrive cloud icon by the clock; on a Mac, OneDrive or Google Drive
+  in the menu bar.
+- If a library is already open, the drive option is under
+  **Settings → Storage → Connect to OneDrive or Google Drive**.
+- After updating ProtoShare, close the old ProtoShare window (or click
+  *Quit*). Version 1.2.1 and newer close an older running copy by
+  themselves.
+
 **Can ProtoShare sign in to OneDrive or Google Drive directly?**
 No. It uses the drive's desktop app, which already handles sign-in, offline
 work and syncing. This keeps your password out of ProtoShare and needs no

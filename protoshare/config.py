@@ -6,7 +6,7 @@ import sys
 
 from .storage import write_json
 
-DEFAULTS = {"user_name": "", "library_path": "", "recent_libraries": []}
+DEFAULTS = {"user_name": "", "user_email": "", "library_path": "", "workspace_path": "", "recent_libraries": []}
 
 
 def config_dir():

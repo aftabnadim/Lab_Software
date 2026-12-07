@@ -198,3 +198,37 @@ details.help summary { cursor: pointer; color: var(--accent); }
 }
 .markdown th, .markdown td { overflow-wrap: normal; }
 a > button { color: var(--text); }
+
+/* review workflow */
+.badge.kind-draft { background: #eef0ff; color: #3b3fa8; }
+.badge.stage-draft { background: #eef0ff; color: #3b3fa8; }
+.badge.stage-submitted { background: var(--warn-soft); color: var(--warn); }
+.badge.stage-changes_requested { background: var(--danger-soft); color: var(--danger); }
+.protocol-list .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #6366f1; margin-right: 6px; vertical-align: 1px; }
+.protocol-list li.stage-submitted .dot { background: #d97706; }
+.protocol-list li.stage-changes_requested .dot { background: var(--danger); }
+.edit-grid .span2 { grid-column: span 2; }
+button.warn-btn { color: var(--warn); border-color: #f3dca6; background: var(--warn-soft); }
+button.publish { background: #1e6b35; border-color: #1e6b35; }
+.notice .badge { vertical-align: 1px; }
+
+/* shared files */
+.edit-grid.two { grid-template-columns: 1fr 1fr; }
+.file-list { display: flex; flex-direction: column; }
+.file-row { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid #eef0f3; }
+.file-row:last-child { border-bottom: none; }
+.file-row.locked .file-thumb { outline: 2px solid #d4a72c; outline-offset: 1px; }
+.file-thumb { width: 72px; height: 72px; flex-shrink: 0; border-radius: 6px; overflow: hidden; background: #f0f2f5; display: flex; align-items: center; justify-content: center; }
+.file-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ftype { font-weight: 700; font-size: 13px; color: #fff; padding: 4px 6px; border-radius: 4px; background: #64748b; }
+.ftype-pdf { background: #b42318; }
+.ftype-sheet { background: #1e6b35; }
+.ftype-doc { background: #1d4ed8; }
+.ftype-slides { background: #c2410c; }
+.file-info { flex: 1; min-width: 0; }
+.file-name { font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.file-name a { color: var(--text); overflow-wrap: anywhere; }
+.file-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.file-actions button { padding: 3px 10px; font-size: 13px; }
+.badge.locked { background: #fff3cd; color: #7a5b00; }
+button.lock-btn.on { background: #fff3cd; border-color: #e9cf7a; }
